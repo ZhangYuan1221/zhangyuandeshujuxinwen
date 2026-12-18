@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中餐申遗 · 转盘时间轴</title>
+<style>
+:root{
+  --paper:#f4efe6;
+  --paper2:#efe7d6;
+  --ink:#24201d;
+  --ink2:#5a5148;
+  --red:#9e2b25;
+  --red2:#c0392b;
+  --gold:#b58a3c;
+  --line:#d8ccb4;
+  --card:rgba(255,252,245,.82);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC",serif;
+  background:
+    radial-gradient(120% 90% at 50% 0%, #faf5ea 0%, #f2ead6 55%, #e9dfc8 100%);
+  color:var(--ink);
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:32px 16px;
+}
+/* 宣纸纹理 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120,100,70,.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120,100,70,.04) 0 1px, transparent 1px 3px);
+}
+
+.wrap{
+  position:relative;width:100%;max-width:1080px;
+  display:grid;grid-template-columns:minmax(320px,1fr) minmax(300px,420px);
+  gap:40px;align-items:center;
+}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:24px;max-width:460px}
+}
+
+/* ============ 左侧：转盘 ============ */
+.dialBox{position:relative;aspect-ratio:1/1;width:100%;}
+.dial{
+  position:absolute;inset:0;border-radius:50%;
+  transition:transform 1.25s cubic-bezier(.34,.06,.12,1);
+  transform:rotate(0deg);
+}
+/* 外圈细线 */
+.dial::before{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  border:1px solid var(--line);
+}
+.ring2{position:absolute;inset:7%;border-radius:50%;border:1px dashed rgba(158,43,37,.28)}
+.ring3{position:absolute;inset:14%;border-radius:50%;border:1px solid rgba(181,138,60,.3)}
+
+/* 刻度：用 repeating-conic-gradient */
+.ticks{
+  position:absolute;inset:0;border-radius:50%;
+  background:
+    repeating-conic-gradient(from 0deg,
+      rgba(36,32,29,.55) 0deg 1px,
+      transparent 1px 6deg);
+  -webkit-mask:radial-gradient(circle, transparent 0 46.5%, #000 46.5% 48.5%, transparent 48.5%);
+  mask:radial-gradient(circle, transparent 0 46.5%, #000 46.5% 48.5%, transparent 48.5%);
+}
+.ticksBig{
+  position:absolute;inset:0;border-radius:50%;
+  background:
+    repeating-conic-gradient(from 0deg,
+      rgba(158,43,37,.75) 0deg 2.5px,
+      transparent 2.5px 30deg);
+  -webkit-mask:radial-gradient(circle, transparent 0 44%, #000 44% 48.5%, transparent 48.5%);
+  mask:radial-gradient(circle, transparent 0 44%, #000 44% 48.5%, transparent 48.5%);
+}
+
+/* 节点：年份 + 圆点，沿圆周分布 */
+.node{
+  position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(-1 * var(--r)));
+  text-align:center;cursor:pointer;
+}
+.nodeDot{
+  width:14px;height:14px;border-radius:50%;margin:0 auto 6px;
+  background:var(--paper);border:2px solid var(--line);
+  transition:.45s cubic-bezier(.34,1.4,.5,1);
+}
+.nodeY{
+  font-size:12px;letter-spacing:.06em;color:var(--ink2);
+  writing-mode:vertical-rl;height:auto;
+  transition:.35s;opacity:.75;font-family:inherit;
+}
+.node.on .nodeDot{
+  background:var(--red);border-color:var(--red);
+  box-shadow:0 0 0 5px rgba(158,43,37,.14),0 0 14px rgba(158,43,37,.35);
+  transform:scale(1.5);
+}
+.node.on .nodeY{color:var(--red);font-weight:700;opacity:1}
+.node.done .nodeDot{background:var(--gold);border-color:var(--gold);opacity:.7}
+
+/* 指针 */
+.handWrap{
+  position:absolute;inset:0;border-radius:50%;
+  transition:transform 1.25s cubic-bezier(.34,.06,.12,1);
+  transform:rotate(0deg);
+}
+.hand{
+  position:absolute;left:50%;top:50%;
+  width:0;height:0;
+}
+.hand::before{ /* 针身 */
+  content:"";position:absolute;left:-3px;top:-38%;
+  width:6px;height:38%;
+  background:linear-gradient(to top, rgba(158,43,37,.15), var(--red));
+  border-radius:3px 3px 0 0;
+  transform-origin:50% 100%;
+}
+.hand::after{ /* 配重尾 */
+  content:"";position:absolute;left:-4px;top:0;
+  width:8px;height:12%;
+  background:linear-gradient(to bottom, var(--ink), rgba(36,32,29,.2));
+  border-radius:0 0 4px 4px;
+}
+.pivot{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #fff, var(--paper2));
+  border:2px solid var(--red);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.pivot::after{
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:7px;height:7px;border-radius:50%;background:var(--red);
+}
+/* 中心印章 */
+.seal{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,26px);
+  width:34px;height:34px;border-radius:5px;
+  background:var(--red);color:#fff;
+  font-size:11px;line-height:1.05;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  letter-spacing:0;opacity:.9;
+}
+
+/* 控制按钮 */
+.ctrl{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,100%);
+  display:flex;gap:10px;align-items:center}
+@media(max-width:860px){.ctrl{bottom:auto;top:calc(100% + 46px)}
+  .dialBox{margin-bottom:70px}}
+.btn{
+  font-family:inherit;font-size:13px;letter-spacing:.1em;
+  padding:7px 16px;border:1px solid var(--red);border-radius:20px;
+  background:transparent;color:var(--red);cursor:pointer;transition:.25s;
+}
+.btn:hover{background:var(--red);color:#fff}
+.btn.solid{background:var(--red);color:#fff}
+.pageNum{font-size:12px;color:var(--ink2);letter-spacing:.1em}
+
+/* ============ 右侧：图文卡 ============ */
+.panel{position:relative;min-height:340px}
+.card{
+  position:absolute;inset:0;
+  opacity:0;transform:translateY(26px) scale(.97);
+  transition:.6s cubic-bezier(.22,.7,.3,1);
+  pointer-events:none;
+}
+.card.on{opacity:1;transform:none;pointer-events:auto}
+.card.off{opacity:0;transform:translateY(-18px) scale(.98)}
+.cardInner{
+  background:var(--card);
+  backdrop-filter:blur(6px);
+  border:1px solid rgba(158,43,37,.16);
+  border-radius:4px;
+  padding:22px 24px 20px;
+  box-shadow:0 10px 30px rgba(90,60,20,.08);
+  position:relative;
+}
+.cardInner::before{
+  content:"";position:absolute;left:0;top:0;width:3px;height:100%;
+  background:linear-gradient(var(--red),var(--gold));
+}
+.yr{
+  font-size:34px;color:var(--red);letter-spacing:.02em;line-height:1;
+  display:flex;align-items:baseline;gap:8px;
+}
+.yr small{font-size:13px;color:var(--ink2);letter-spacing:.08em;font-weight:400}
+.tag{
+  display:inline-block;margin:12px 0 10px;
+  font-size:11px;letter-spacing:.14em;color:#fff;background:var(--red);
+  padding:3px 10px;border-radius:2px;
+}
+.tag.g{background:var(--gold)}
+.tag.k{background:var(--ink2)}
+h3{font-size:19px;letter-spacing:.04em;margin-bottom:8px;font-weight:700}
+.desc{font-size:13.5px;line-height:1.85;color:var(--ink2)}
+.thumb{
+  margin-top:14px;height:96px;border-radius:3px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:
+    linear-gradient(135deg, rgba(158,43,37,.08), rgba(181,138,60,.1)),
+    repeating-linear-gradient(45deg, rgba(158,43,37,.05) 0 6px, transparent 6px 12px);
+  border:1px dashed rgba(158,43,37,.22);
+  font-size:30px;letter-spacing:.1em;color:var(--red);
+}
+.thumb span{font-size:11px;letter-spacing:.1em;color:var(--ink2);writing-mode:vertical-rl}
+.bar{height:2px;background:rgba(158,43,37,.12);margin-top:16px;overflow:hidden;border-radius:2px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));
+  transition:width 1.25s cubic-bezier(.34,.06,.12,1)}
+.card.on .bar i{width:100%}
+
+/* 标题区 */
+.head{grid-column:1/-1;text-align:center;margin-bottom:6px}
+.head h1{font-size:30px;letter-spacing:.22em;font-weight:700}
+.head p{font-size:11.5px;letter-spacing:.2em;color:var(--ink2);margin-top:6px}
+@media(max-width:860px){.head h1{font-size:23px}}
+</style>
+</head>
+<body>
+
+<div class="wrap" style="display:block">
+  <div class="head">
+    <h1>中餐 · 申遗之路</h1>
+    <p>UNESCO 人类非物质文化遗产代表作名录 · 2008 — 2026</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(300px,1fr) minmax(280px,400px);gap:40px;align-items:center" class="dialGrid">
+    <!-- 转盘 -->
+    <div class="dialBox">
+      <div class="dial" id="dial">
+        <div class="ring2"></div><div class="ring3"></div>
+        <div class="ticks"></div>
+        <div class="ticksBig"></div>
+        <!-- 节点由 JS 生成 -->
+      </div>
+      <div class="handWrap" id="handWrap">
+        <div class="hand"></div>
+      </div>
+      <div class="pivot"></div>
+      <div class="seal">中餐<br>非遗</div>
+
+      <div class="ctrl">
+        <button class="btn" id="prev">◀ 上一程</button>
+        <span class="pageNum" id="pn">01 / 08</span>
+        <button class="btn solid" id="next">下一程 ▶</button>
+      </div>
+    </div>
+
+    <!-- 图文卡 -->
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 数据：中餐申遗时间轴 ===== */
+const DATA=[
+  {y:"2008",t:"起步",tag:"c",title:"申遗长跑启动",
+   desc:"中国烹饪协会牵头推动中餐申报世界非遗，一场跨越十八年的长跑正式起跑。",
+   icon:"🥢",thumbLabel:"组织推动"},
+  {y:"2011",t:"首次尝试",tag:"k",title:"“中国传统烹饪技艺”",
+   desc:"首次以烹饪技艺视角申报，未能进入国内预备名单，思路开始反思调整。",
+   icon:"🍳",thumbLabel:"技艺观"},
+  {y:"2015",t:"二次尝试",tag:"k",title:"“中国美食”作品路径",
+   desc:"以八大菜系名菜为代表（广式烧鸭、扬州炒饭等）申报，仍未入选。",
+   icon:"🦆",thumbLabel:"作品观"},
+  {y:"2021",t:"国家级",tag:"g",title:"列入国家级非遗",
+   desc:"“中餐烹饪技艺与食俗”进入第五批国家级非遗名录，为国际申报夯实基础。",
+   icon:"📜",thumbLabel:"国内奠基"},
+  {y:"2025",t:"正式提交",tag:"c",title:"以国家名义递交文本",
+   desc:"项目名称定为“中餐——中国人关于食物烹饪及享用的知识和实践”，覆盖 34 个省级行政区、82 个国家级非遗子项。",
+   icon:"📮",thumbLabel:"知识和实践观"},
+  {y:"2026.3",t:"审查",tag:"g",title:"建议列入名录",
+   desc:"审查机构建议将中餐列入联合国教科文组织人类非物质文化遗产代表作名录。",
+   icon:"🔍",thumbLabel:"审查通过"},
+  {y:"2026.12.1",t:"成功",tag:"c",title:"正式列入人类非遗",
+   desc:"福建厦门第 21 届常会通过评审，成为中国第 46 项列入该名录/名册的项目。",
+   icon:"🏮",thumbLabel:"申遗成功"},
+  {y:"2026.12.6",t:"新阶段",tag:"k",title:"后申遗时代",
+   desc:"“中餐——人类非遗的力量”主题研讨会在杭州举行，进入保护、传承与传播新阶段。",
+   icon:"🍚",thumbLabel:"保护传承"}
+];
+
+const N=DATA.length, R=40;          // 节点半径 %
+const dial=document.getElementById('dial');
+const handWrap=document.getElementById('handWrap');
+const panel=document.getElementById('panel');
+let cur=0;
+
+/* 生成节点 */
+DATA.forEach((d,i)=>{
+  const a=(i*360/N)-90;             // 从12点方向开始
+  const n=document.createElement('div');
+  n.className='node';n.style.setProperty('--a',a+'deg');n.style.setProperty('--r',R+'%');
+  n.innerHTML=`<div class="nodeDot"></div><div class="nodeY">${d.y}</div>`;
+  n.onclick=()=>go(i);
+  dial.appendChild(n);
+});
+const nodes=[...document.querySelectorAll('.node')];
+
+/* 生成卡片 */
+DATA.forEach((d,i)=>{
+  const c=document.createElement('div');
+  c.className='card';
+  c.innerHTML=`
+    <div class="cardInner">
+      <div class="yr">${d.y}<small>${d.t}</small></div>
+      <span class="tag ${d.tag==='c'?'':d.tag==='g'?'g':'k'}">${d.t}</span>
+      <h3>${d.title}</h3>
+      <p class="desc">${d.desc}</p>
+      <div class="thumb">${d.icon}<span>${d.thumbLabel}</span></div>
+      <div class="bar"><i></i></div>
+    </div>`;
+  panel.appendChild(c);
+});
+const cards=[...document.querySelectorAll('.card')];
+
+function go(i){
+  if(i<0||i>=N||i===cur&&cards[i].classList.contains('on'))return;
+  cur=i;
+  const a=i*360/N;                  // 指针转角
+  dial.style.transform=`rotate(${-a*0.28}deg)`;   // 表盘轻微反向，制造视差
+  handWrap.style.transform=`rotate(${a}deg)`;
+  nodes.forEach((n,k)=>{
+    n.classList.toggle('on',k===i);
+    n.classList.toggle('done',k<i);
+  });
+  cards.forEach((c,k)=>{
+    c.classList.toggle('on',k===i);
+    c.classList.toggle('off',k!==i&&c.classList.contains('on')===false&&k<i);
+    if(k!==i&&!c.classList.contains('off')&&k<i)c.classList.add('off');
+    if(k>i)c.classList.remove('off');
+  });
+  document.getElementById('pn').textContent=
+    String(i+1).padStart(2,'0')+' / '+String(N).padStart(2,'0');
+}
+document.getElementById('next').onclick=()=>go(cur+1<N?cur+1:0);
+document.getElementById('prev').onclick=()=>go(cur-1>=0?cur-1:N-1);
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')go(cur+1<N?cur+1:0);
+  if(e.key==='ArrowLeft')go(cur-1>=0?cur-1:N-1);
+});
+go(0);
+</script>
+</body>
+</html>
